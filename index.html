@@ -46,17 +46,17 @@ a{color:#8be9ff}
 <h1>🎆 Screen-e <span class="gold">Baji</span></h1>
 <p>Anondota thakuk screen e, akashta thakuk shanto. <span id="count"></span> <span id="recDot">● REC</span></p>
 </header>
-<div id="toast"></div>
+<div id="toast"></div><div id="gesture" style="position:absolute;top:140px;left:50%;transform:translateX(-50%);font-size:20px;font-weight:800;text-shadow:0 2px 12px #000;pointer-events:none"></div>
 <div id="bar">
 <div id="types"></div>
 <div id="actions">
-<button class="act" id="camBtn">📷 Camera on koro</button>
+<button class="act" id="camBtn">📷 Camera + haat tracking</button>
 <button class="act" id="showBtn">🎬 Happy New Year video</button>
 <button class="act" id="shotBtn">📸 Chobi</button>
 <button class="act" id="friendBtn" style="background:#1d7a4f;color:#fff">🎁 Bondhuke surprise</button>
 <button class="act" id="soundBtn" style="background:#444;color:#fff">🔇 Sound off</button>
 </div>
-<p id="hint">Screen e tap korlei fatbe. Camera na dileo akash e fatbe. Camera video tomar phone ei toiri hoy, server e upload hoy na.</p>
+<p id="hint">Haat dekhale angul track hobe. Pinch chharle rocket, hat khulle rong bomb, mushti fanush, peace charkhi, thumbs up Happy New Year. Tap o cholbe. Camera video tomar phone ei toiri hoy, server e upload hoy na.</p>
 <p style="text-align:center;margin:6px 0 0"><input id="nameIn" maxlength="20" placeholder="Tomar naam, video te ashbe" style="border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(10,14,40,.8);color:#fff;padding:10px 16px;font-size:15px;text-align:center;width:min(320px,86vw)"></p>
 </div>
 </div>
@@ -102,8 +102,53 @@ function launch(id,x,y){
  rockets.push({x:x+(Math.random()-0.5)*160,y:H,vy:-(10+Math.random()*3),targetY:y,big:true});
 }
 function explode(r){burst(r.x,r.y,150,6.4,95,0.045,2.6);burst(r.x,r.y,60,3.4,120,0.03,2,['#ffffff','#ffd54d']);boom(true)}
+
+let handPts=null,lastGesture='',gestureAt=0,pinchWas=false;
+function loadScript(src){return new Promise((res,rej)=>{const sc=document.createElement('script');sc.src=src;sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)})}
+async function startHands(){
+ try{
+  toast('Haat tracking load hocche...');
+  await loadScript('https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js');
+  const hands=new Hands({locateFile:f=>'https://cdn.jsdelivr.net/npm/@mediapipe/hands/'+f});
+  hands.setOptions({maxNumHands:1,modelComplexity:0,minDetectionConfidence:0.6,minTrackingConfidence:0.6});
+  hands.onResults(onHand);
+  const loop=async()=>{if(camOn&&video.readyState>1){try{await hands.send({image:video})}catch(e){}}requestAnimationFrame(loop)};
+  loop();toast('Haat camera samne dhoro, angul track hobe ✋');
+ }catch(e){toast('Haat tracking load hoyni, tap mode cholbe')}
+}
+function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
+function fingerUp(lm,tip,pip){return dist(lm[tip],lm[0])>dist(lm[pip],lm[0])*1.12}
+function onHand(res){
+ const lm=res.multiHandLandmarks&&res.multiHandLandmarks[0];
+ if(!lm){handPts=null;return}
+ handPts=lm.map(p=>({x:(1-p.x)*W,y:p.y*H}));
+ const idx=handPts[8],palm=handPts[9];
+ burst(idx.x,idx.y,3,1.1,34,0.01,1.9,['#ffd54d','#ffffff','#ff4d7e']);
+ const pinch=dist(lm[4],lm[8])<0.055;
+ const up=[fingerUp(lm,8,6),fingerUp(lm,12,10),fingerUp(lm,16,14),fingerUp(lm,20,18)];
+ const thumbUp=lm[4].y<lm[3].y&&lm[4].y<lm[8].y-0.08;
+ let g='';
+ if(pinch)g='pinch';
+ else if(up.every(Boolean))g='palm';
+ else if(!up.some(Boolean)&&!thumbUp)g='fist';
+ else if(up[0]&&up[1]&&!up[2]&&!up[3])g='peace';
+ else if(thumbUp&&!up.some(Boolean))g='thumb';
+ const now=Date.now();
+ if(pinchWas&&!pinch&&now-gestureAt>700){gestureAt=now;launch('rocket',idx.x,Math.max(80,idx.y-40));showGesture('🤏 Pinch chharle Rocket!')}
+ pinchWas=pinch;
+ if(g&&g!==lastGesture&&now-gestureAt>1100){
+  gestureAt=now;
+  if(g==='palm'){launch('rong',palm.x,palm.y);showGesture('🖐️ Haat khulle Rong Bomb!')}
+  if(g==='fist'){launch('fanush',palm.x,palm.y);showGesture('✊ Mushti mane Fanush!')}
+  if(g==='peace'){launch('charkhi',palm.x,palm.y);showGesture('✌️ Peace mane Charkhi!')}
+  if(g==='thumb'){happyText();launch('mix',W/2,H*0.3);showGesture('👍 Happy New Year!')}
+ }
+ lastGesture=g;
+}
+function showGesture(t){const el=document.getElementById('gesture');el.textContent=t;clearTimeout(el._t);el._t=setTimeout(()=>el.textContent='',1800)}
+
 let camOn=false;
-async function startCam(){try{const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false});video.srcObject=s;video.style.display='block';camOn=true;document.getElementById('camBtn').textContent='📷 Camera on ache';toast('Camera on, ekhon screen e tap kore fatao 🎆')}catch(e){toast('Camera permission pai nai, akash mode ei cholbe')}}
+async function startCam(){try{const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false});video.srcObject=s;video.style.display='block';camOn=true;document.getElementById('camBtn').textContent='📷 Camera + haat on';startHands();toast('Camera on, ekhon screen e tap kore fatao 🎆')}catch(e){toast('Camera permission pai nai, akash mode ei cholbe')}}
 document.getElementById('soundBtn').onclick=e=>{e.stopPropagation();soundOn=!soundOn;e.target.textContent=soundOn?'🔊 Sound on':'🔇 Sound off';if(soundOn)boom(false)};
 document.getElementById('friendBtn').onclick=async e=>{e.stopPropagation();const name=(document.getElementById('nameIn').value||'').trim();const link=location.origin+location.pathname+(name?'#for='+encodeURIComponent(name):'');
 const text='Tomar jonno ekta surprise ache, khule dekho 🎆';
@@ -174,6 +219,10 @@ lanterns=lanterns.filter(l=>{l.y+=l.vy;l.x+=l.vx+Math.sin(t/800+l.p)*0.35;
 const g=ctx.createRadialGradient(l.x,l.y,2,l.x,l.y,l.s*1.7);g.addColorStop(0,'rgba(255,190,80,.95)');g.addColorStop(0.45,'rgba(255,140,50,.55)');g.addColorStop(1,'rgba(255,120,40,0)');
 ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(l.x,l.y,l.s*0.72,l.s,0,0,6.29);ctx.fill();
 ctx.fillStyle='rgba(255,220,150,.9)';ctx.beginPath();ctx.ellipse(l.x,l.y+l.s*0.55,l.s*0.3,l.s*0.16,0,0,6.29);ctx.fill();return l.y>-90});
+if(handPts){ctx.strokeStyle='rgba(141,233,255,.85)';ctx.lineWidth=3;ctx.shadowColor='#4dd0ff';ctx.shadowBlur=12;
+const bones=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+bones.forEach(b=>{ctx.beginPath();ctx.moveTo(handPts[b[0]].x,handPts[b[0]].y);ctx.lineTo(handPts[b[1]].x,handPts[b[1]].y);ctx.stroke()});
+handPts.forEach((pt,i)=>{ctx.fillStyle=[4,8,12,16,20].includes(i)?'#ffd54d':'#fff';ctx.beginPath();ctx.arc(pt.x,pt.y,[4,8,12,16,20].includes(i)?6:4,0,6.29);ctx.fill()});ctx.shadowBlur=0}
 texts=texts.filter(tx=>{tx.age++;if(tx.age<0)return true;const rise=Math.min(1,tx.age/70);const y=tx.y-rise*H*0.34;
 ctx.globalAlpha=Math.min(1,tx.age/25)*(tx.age>260?Math.max(0,1-(tx.age-260)/60):1);
 ctx.font='800 '+Math.min(54,W*0.085)+'px system-ui';ctx.textAlign='center';ctx.fillStyle='#ffd54d';ctx.shadowColor='#ff4d7e';ctx.shadowBlur=26;
