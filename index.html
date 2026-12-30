@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Online Atoshbaji, Happy New Year</title>
+<title>Screen-e Baji, Happy New Year</title>
 <meta name="description" content="Offline na, online atoshbaji. Camera on kore fanush, tarabati, potka, rocket fatao, Happy New Year video baniye share koro.">
-<meta property="og:title" content="Online Atoshbaji 🎆 Happy New Year">
-<meta property="og:description" content="Offline na, online fatao. Camera filter e fanush, tarabati, potka, rocket, ar Happy New Year video.">
+<meta property="og:title" content="Screen-e Baji 🎆 Happy New Year">
+<meta property="og:description" content="Anondota thakuk screen e, akashta thakuk shanto. Camera filter e fanush, tarabati, potka, rocket, ar Happy New Year video.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎆</text></svg>">
 <style>
 *{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#050816;color:#fff;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
@@ -43,8 +43,8 @@ a{color:#8be9ff}
 <canvas id="cv"></canvas>
 <div id="shade"></div>
 <header>
-<h1>🎆 Online <span class="gold">Atoshbaji</span></h1>
-<p>Offline na, online fatao. <span id="count"></span> <span id="recDot">● REC</span></p>
+<h1>🎆 Screen-e <span class="gold">Baji</span></h1>
+<p>Anondota thakuk screen e, akashta thakuk shanto. <span id="count"></span> <span id="recDot">● REC</span></p>
 </header>
 <div id="toast"></div>
 <div id="bar">
@@ -53,8 +53,11 @@ a{color:#8be9ff}
 <button class="act" id="camBtn">📷 Camera on koro</button>
 <button class="act" id="showBtn">🎬 Happy New Year video</button>
 <button class="act" id="shotBtn">📸 Chobi</button>
+<button class="act" id="friendBtn" style="background:#1d7a4f;color:#fff">🎁 Bondhuke surprise</button>
+<button class="act" id="soundBtn" style="background:#444;color:#fff">🔇 Sound off</button>
 </div>
-<p id="hint">Screen e tap korlei fatbe. Camera na dileo akash e fatbe, chinta nai.</p>
+<p id="hint">Screen e tap korlei fatbe. Camera na dileo akash e fatbe. Camera video tomar phone ei toiri hoy, server e upload hoy na.</p>
+<p style="text-align:center;margin:6px 0 0"><input id="nameIn" maxlength="20" placeholder="Tomar naam, video te ashbe" style="border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(10,14,40,.8);color:#fff;padding:10px 16px;font-size:15px;text-align:center;width:min(320px,86vw)"></p>
 </div>
 </div>
 <script>
@@ -78,8 +81,8 @@ TYPES.forEach(t=>{const b=document.createElement('button');b.className='type'+(t
 b.onclick=e=>{e.stopPropagation();current=t.id;document.querySelectorAll('.type').forEach(x=>x.classList.remove('on'));b.classList.add('on');launch(t.id,W*(0.3+Math.random()*0.4),H*0.35)};typesEl.appendChild(b)});
 let parts=[],rockets=[],lanterns=[],texts=[],stars=[];
 for(let i=0;i<140;i++)stars.push({x:Math.random(),y:Math.random()*0.8,r:Math.random()*1.6+0.4,p:Math.random()*6.28});
-let audio=null;
-function boom(big){try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();const t=audio.currentTime;
+let audio=null,soundOn=false;
+function boom(big){if(!soundOn)return;try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();const t=audio.currentTime;
 const o=audio.createOscillator(),g=audio.createGain();o.type='sine';o.frequency.setValueAtTime(big?120:180,t);o.frequency.exponentialRampToValueAtTime(35,t+0.5);
 g.gain.setValueAtTime(big?0.5:0.25,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.6);o.connect(g).connect(audio.destination);o.start(t);o.stop(t+0.65);
 const len=audio.sampleRate*0.3,buf=audio.createBuffer(1,len,audio.sampleRate),d=buf.getChannelData(0);
@@ -101,10 +104,18 @@ function launch(id,x,y){
 function explode(r){burst(r.x,r.y,150,6.4,95,0.045,2.6);burst(r.x,r.y,60,3.4,120,0.03,2,['#ffffff','#ffd54d']);boom(true)}
 let camOn=false;
 async function startCam(){try{const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false});video.srcObject=s;video.style.display='block';camOn=true;document.getElementById('camBtn').textContent='📷 Camera on ache';toast('Camera on, ekhon screen e tap kore fatao 🎆')}catch(e){toast('Camera permission pai nai, akash mode ei cholbe')}}
+document.getElementById('soundBtn').onclick=e=>{e.stopPropagation();soundOn=!soundOn;e.target.textContent=soundOn?'🔊 Sound on':'🔇 Sound off';if(soundOn)boom(false)};
+document.getElementById('friendBtn').onclick=async e=>{e.stopPropagation();const name=(document.getElementById('nameIn').value||'').trim();const link=location.origin+location.pathname+(name?'#for='+encodeURIComponent(name):'');
+const text='Tomar jonno ekta surprise ache, khule dekho 🎆';
+if(navigator.share){try{await navigator.share({title:'Screen-e Baji',text,url:link});return}catch(err){}}
+try{await navigator.clipboard.writeText(text+' '+link);toast('Surprise link copy hoyeche, bondhuke pathao 🎁')}catch(err){toast(link)}};
 document.getElementById('camBtn').onclick=e=>{e.stopPropagation();startCam()};
 function toast(m){const t=document.getElementById('toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',3200)}
-document.getElementById('stage').addEventListener('pointerdown',e=>{if(e.target.closest('#bar'))return;launch(current,e.clientX,e.clientY)});
-function happyText(){texts.push({txt:'🎆 Happy New Year 2027 🎆',y:H*0.62,age:0});texts.push({txt:'Offline na, online atoshbaji',y:H*0.72,age:-25})}
+let dragging=false;
+document.getElementById('stage').addEventListener('pointerdown',e=>{if(e.target.closest('#bar'))return;dragging=true;launch(current,e.clientX,e.clientY)});
+addEventListener('pointermove',e=>{if(dragging&&current==='tarabati')burst(e.clientX,e.clientY,8,1.8,40,0.02,2,['#ffd54d','#ffffff','#ffb74d'])});
+addEventListener('pointerup',()=>dragging=false);
+function happyText(){const nm=(document.getElementById('nameIn').value||'').trim();texts.push({txt:'🎆 Happy New Year 2027 🎆',y:H*0.62,age:0});if(nm)texts.push({txt:nm+', notun bochorta tomar hok',y:H*0.78,age:-40});texts.push({txt:'Anondota screen e, akash shanto',y:H*0.72,age:-25})}
 let recording=false;
 async function show(){if(recording)return;recording=true;const btn=document.getElementById('showBtn');btn.disabled=true;btn.textContent='🎬 Video hocche...';
 document.getElementById('recDot').style.display='inline';
@@ -143,6 +154,8 @@ const d=Math.floor(diff/864e5),h=Math.floor(diff/36e5)%24,m=Math.floor(diff/6e4)
 el.textContent='New Year aste baki '+(d?d+' din ':'')+h+' ghonta '+m+' min '+s+' sec'}
 setInterval(countdown,1000);countdown();
 setInterval(()=>{if(!document.hidden&&Math.random()<0.65)launch(TYPES[Math.floor(Math.random()*7)].id,W*(0.15+Math.random()*0.7),H*(0.2+Math.random()*0.3))},2600);
+const forName=new URLSearchParams(location.hash.slice(1)).get('for');
+if(forName){document.getElementById('nameIn').value=forName.slice(0,20);setTimeout(()=>{toast(forName.slice(0,20)+', tomar jonno surprise 🎁');happyText()},700)}
 launch('rong',W*0.3,H*0.3);setTimeout(()=>launch('fanush',W*0.7,H*0.3),600);setTimeout(()=>launch('tarabati',W*0.5,H*0.45),1200);
 function frame(t){ctx.clearRect(0,0,W,H);
 if(!camOn){const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#050816');g.addColorStop(0.7,'#141038');g.addColorStop(1,'#241040');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
