@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Online Atoshbaji, Happy New Year</title>
+<meta name="description" content="Offline na, online atoshbaji. Camera on kore fanush, tarabati, potka, rocket fatao, Happy New Year video baniye share koro.">
+<meta property="og:title" content="Online Atoshbaji 🎆 Happy New Year">
+<meta property="og:description" content="Offline na, online fatao. Camera filter e fanush, tarabati, potka, rocket, ar Happy New Year video.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎆</text></svg>">
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#050816;color:#fff;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+#stage{position:fixed;inset:0}
+video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1);display:none}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+#shade{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 35%,transparent 40%,rgba(3,5,20,.55) 100%);pointer-events:none}
+header{position:absolute;top:0;left:0;right:0;padding:14px 16px;text-align:center;pointer-events:none;text-shadow:0 2px 14px #000}
+h1{margin:0;font-size:clamp(24px,6vw,44px);letter-spacing:.5px}
+h1 .gold{color:#ffd54d}
+header p{margin:4px 0 0;font-size:clamp(13px,3.4vw,17px);opacity:.92}
+#count{font-weight:700;color:#8be9ff}
+#bar{position:absolute;left:0;right:0;bottom:0;padding:10px 10px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(2,4,16,.88) 30%)}
+#types{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px;scrollbar-width:none}
+#types::-webkit-scrollbar{display:none}
+.type{flex:0 0 auto;border:2px solid rgba(255,255,255,.25);background:rgba(20,26,58,.75);color:#fff;border-radius:16px;padding:9px 12px;font-size:15px;cursor:pointer;text-align:center;min-width:82px}
+.type small{display:block;font-size:11px;opacity:.75;margin-top:2px}
+.type.on{border-color:#ffd54d;background:rgba(90,64,8,.85)}
+#actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+button.act{border:0;border-radius:999px;padding:13px 18px;font-size:16px;font-weight:700;cursor:pointer}
+#camBtn{background:#ffd54d;color:#231a00}
+#showBtn{background:#ff4d7e;color:#fff}
+#shotBtn{background:#2e3a7a;color:#fff}
+button.act:disabled{opacity:.5}
+#hint{text-align:center;font-size:13px;opacity:.85;margin:8px 4px 0}
+#toast{position:absolute;top:96px;left:50%;transform:translateX(-50%);background:rgba(10,14,40,.85);border:1px solid rgba(255,255,255,.25);padding:9px 16px;border-radius:999px;font-size:14px;display:none;white-space:nowrap}
+#recDot{color:#ff5252;font-weight:800;display:none}
+a{color:#8be9ff}
+</style>
+</head>
+<body>
+<div id="stage">
+<video id="cam" autoplay playsinline muted></video>
+<canvas id="cv"></canvas>
+<div id="shade"></div>
+<header>
+<h1>🎆 Online <span class="gold">Atoshbaji</span></h1>
+<p>Offline na, online fatao. <span id="count"></span> <span id="recDot">● REC</span></p>
+</header>
+<div id="toast"></div>
+<div id="bar">
+<div id="types"></div>
+<div id="actions">
+<button class="act" id="camBtn">📷 Camera on koro</button>
+<button class="act" id="showBtn">🎬 Happy New Year video</button>
+<button class="act" id="shotBtn">📸 Chobi</button>
+</div>
+<p id="hint">Screen e tap korlei fatbe. Camera na dileo akash e fatbe, chinta nai.</p>
+</div>
+</div>
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),video=document.getElementById('cam');
+let W,H,DPR=Math.min(devicePixelRatio||1,2);
+function resize(){W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0)}
+addEventListener('resize',resize);resize();
+const COLORS=['#ffd54d','#ff4d7e','#4dd0ff','#8aff6a','#c77dff','#ff8a3d','#ffffff'];
+const TYPES=[
+{id:'fanush',icon:'🏮',name:'Fanush',sub:'akash e urbe'},
+{id:'tarabati',icon:'✨',name:'Tarabati',sub:'haate jolbe'},
+{id:'potka',icon:'🧨',name:'Potka',sub:'por por fatbe'},
+{id:'rocket',icon:'🚀',name:'Rocket',sub:'upore giye fatbe'},
+{id:'charkhi',icon:'🌀',name:'Charkhi',sub:'ghur ghur'},
+{id:'anar',icon:'🌋',name:'Anar',sub:'fountain'},
+{id:'rong',icon:'🎆',name:'Rong Bomb',sub:'boro shell'},
+{id:'mix',icon:'🎉',name:'Shob Mix',sub:'surprise'}];
+let current='rong';
+const typesEl=document.getElementById('types');
+TYPES.forEach(t=>{const b=document.createElement('button');b.className='type'+(t.id===current?' on':'');b.innerHTML=t.icon+' '+t.name+'<small>'+t.sub+'</small>';
+b.onclick=e=>{e.stopPropagation();current=t.id;document.querySelectorAll('.type').forEach(x=>x.classList.remove('on'));b.classList.add('on');launch(t.id,W*(0.3+Math.random()*0.4),H*0.35)};typesEl.appendChild(b)});
+let parts=[],rockets=[],lanterns=[],texts=[],stars=[];
+for(let i=0;i<140;i++)stars.push({x:Math.random(),y:Math.random()*0.8,r:Math.random()*1.6+0.4,p:Math.random()*6.28});
+let audio=null;
+function boom(big){try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();const t=audio.currentTime;
+const o=audio.createOscillator(),g=audio.createGain();o.type='sine';o.frequency.setValueAtTime(big?120:180,t);o.frequency.exponentialRampToValueAtTime(35,t+0.5);
+g.gain.setValueAtTime(big?0.5:0.25,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.6);o.connect(g).connect(audio.destination);o.start(t);o.stop(t+0.65);
+const len=audio.sampleRate*0.3,buf=audio.createBuffer(1,len,audio.sampleRate),d=buf.getChannelData(0);
+for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);
+const src=audio.createBufferSource();src.buffer=buf;const f=audio.createBiquadFilter();f.type='lowpass';f.frequency.value=900;
+const g2=audio.createGain();g2.gain.value=big?0.35:0.15;src.connect(f).connect(g2).connect(audio.destination);src.start(t);}catch(e){}}
+function burst(x,y,n,speed,life,grav,size,colors){for(let i=0;i<n;i++){const a=Math.random()*6.283,s=speed*(0.25+Math.random()*0.95);
+parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:life*(0.6+Math.random()*0.7),age:0,grav,size:size*(0.6+Math.random()),color:(colors||COLORS)[Math.floor(Math.random()*(colors||COLORS).length)]})}}
+function launch(id,x,y){
+ if(id==='mix'){id=TYPES[Math.floor(Math.random()*7)].id}
+ if(id==='fanush'){for(let i=0;i<5;i++)lanterns.push({x:x+(Math.random()-0.5)*220,y:H+40+Math.random()*80,vy:-(0.7+Math.random()*0.7),vx:(Math.random()-0.5)*0.4,s:22+Math.random()*20,p:Math.random()*6.28});return}
+ if(id==='tarabati'){let n=0;const iv=setInterval(()=>{burst(x+(Math.random()-0.5)*30,y+(Math.random()-0.5)*30,14,2.2,45,0.03,2,['#ffd54d','#ffffff','#ffb74d']);if(++n>26)clearInterval(iv)},70);return}
+ if(id==='potka'){let n=0;const iv=setInterval(()=>{const px=x+(Math.random()-0.5)*260,py=H*0.78+(Math.random()-0.5)*50;burst(px,py,36,4.5,38,0.12,2.4,['#ff8a3d','#ffd54d','#ffffff']);boom(false);if(++n>9)clearInterval(iv)},180);return}
+ if(id==='rocket'){rockets.push({x:x+(Math.random()-0.5)*120,y:H,vy:-(11+Math.random()*3),targetY:y,big:true});return}
+ if(id==='charkhi'){let a=0,n=0;const iv=setInterval(()=>{a+=0.55;for(let k=0;k<3;k++){const ang=a+k*2.09;parts.push({x,y:H*0.8,vx:Math.cos(ang)*5.5,vy:Math.sin(ang)*2.2-1.4,life:42,age:0,grav:0.08,size:2.2,color:COLORS[n%COLORS.length]})}if(++n>55)clearInterval(iv)},34);boom(false);return}
+ if(id==='anar'){let n=0;const iv=setInterval(()=>{for(let i=0;i<10;i++)parts.push({x:x+(Math.random()-0.5)*14,y:H*0.86,vx:(Math.random()-0.5)*2.4,vy:-(5+Math.random()*5),life:55,age:0,grav:0.13,size:2.2,color:['#ffd54d','#ff8a3d','#ffffff'][i%3]});if(++n>38)clearInterval(iv)},55);return}
+ rockets.push({x:x+(Math.random()-0.5)*160,y:H,vy:-(10+Math.random()*3),targetY:y,big:true});
+}
+function explode(r){burst(r.x,r.y,150,6.4,95,0.045,2.6);burst(r.x,r.y,60,3.4,120,0.03,2,['#ffffff','#ffd54d']);boom(true)}
+let camOn=false;
+async function startCam(){try{const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false});video.srcObject=s;video.style.display='block';camOn=true;document.getElementById('camBtn').textContent='📷 Camera on ache';toast('Camera on, ekhon screen e tap kore fatao 🎆')}catch(e){toast('Camera permission pai nai, akash mode ei cholbe')}}
+document.getElementById('camBtn').onclick=e=>{e.stopPropagation();startCam()};
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',3200)}
+document.getElementById('stage').addEventListener('pointerdown',e=>{if(e.target.closest('#bar'))return;launch(current,e.clientX,e.clientY)});
+function happyText(){texts.push({txt:'🎆 Happy New Year 2027 🎆',y:H*0.62,age:0});texts.push({txt:'Offline na, online atoshbaji',y:H*0.72,age:-25})}
+let recording=false;
+async function show(){if(recording)return;recording=true;const btn=document.getElementById('showBtn');btn.disabled=true;btn.textContent='🎬 Video hocche...';
+document.getElementById('recDot').style.display='inline';
+const out=document.createElement('canvas');out.width=720;out.height=1280;const octx=out.getContext('2d');
+let stream;try{stream=out.captureStream(30)}catch(e){stream=cv.captureStream(30)}
+let rec,chunks=[];try{rec=new MediaRecorder(stream,{mimeType:MediaRecorder.isTypeSupported('video/mp4')?'video/mp4':'video/webm'})}catch(e){rec=new MediaRecorder(stream)}
+rec.ondataavailable=e=>chunks.push(e.data);
+const drawOut=()=>{if(!recording)return;
+ if(camOn&&video.readyState>1){const vw=video.videoWidth,vh=video.videoHeight,sc=Math.max(720/vw,1280/vh);octx.save();octx.translate(720,0);octx.scale(-1,1);octx.drawImage(video,(720-vw*sc)/2,(1280-vh*sc)/2,vw*sc,vh*sc);octx.restore()}
+ else{const g=octx.createLinearGradient(0,0,0,1280);g.addColorStop(0,'#050816');g.addColorStop(1,'#1b1040');octx.fillStyle=g;octx.fillRect(0,0,720,1280)}
+ octx.drawImage(cv,0,0,cv.width,cv.height,0,0,720,1280);requestAnimationFrame(drawOut)};
+rec.start();drawOut();
+happyText();
+const ids=['rong','rocket','fanush','tarabati','potka','charkhi','anar','rong','mix','rong'];
+ids.forEach((id,i)=>setTimeout(()=>launch(id,W*(0.2+Math.random()*0.6),H*(0.22+Math.random()*0.25)),i*750));
+setTimeout(()=>{happyText();launch('rong',W/2,H*0.3);launch('rong',W*0.25,H*0.4);launch('rong',W*0.75,H*0.4)},ids.length*750);
+setTimeout(()=>{recording=false;document.getElementById('recDot').style.display='none';btn.disabled=false;btn.textContent='🎬 Happy New Year video';
+rec.onstop=()=>{const blob=new Blob(chunks,{type:rec.mimeType});const ext=rec.mimeType.includes('mp4')?'mp4':'webm';
+const file=new File([blob],'happy-new-year-2027.'+ext,{type:rec.mimeType});
+if(navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:'Happy New Year 2027',text:'Offline na, online atoshbaji 🎆'}).catch(()=>download(blob,ext))}
+else download(blob,ext);toast('Video ready, share kore dao 🎉')};rec.stop()},ids.length*750+2200)}
+function download(blob,ext){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='happy-new-year-2027.'+ext;document.body.appendChild(a);a.click();a.remove()}
+document.getElementById('showBtn').onclick=e=>{e.stopPropagation();show()};
+document.getElementById('shotBtn').onclick=e=>{e.stopPropagation();launch(current,W/2,H*0.32);setTimeout(()=>{
+const out=document.createElement('canvas');out.width=1080;out.height=1350;const o=out.getContext('2d');
+if(camOn&&video.readyState>1){const vw=video.videoWidth,vh=video.videoHeight,sc=Math.max(1080/vw,1350/vh);o.save();o.translate(1080,0);o.scale(-1,1);o.drawImage(video,(1080-vw*sc)/2,(1350-vh*sc)/2,vw*sc,vh*sc);o.restore()}
+else{const g=o.createLinearGradient(0,0,0,1350);g.addColorStop(0,'#050816');g.addColorStop(1,'#1b1040');o.fillStyle=g;o.fillRect(0,0,1080,1350)}
+o.drawImage(cv,0,0,cv.width,cv.height,0,0,1080,1350);
+o.font='bold 64px system-ui';o.textAlign='center';o.fillStyle='#ffd54d';o.shadowColor='#000';o.shadowBlur=18;o.fillText('Happy New Year 2027',540,120);
+out.toBlob(b=>{const f=new File([b],'happy-new-year-2027.png',{type:'image/png'});
+if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f],title:'Happy New Year 2027'}).catch(()=>download(b,'png'));else download(b,'png')})},650)};
+function countdown(){const now=new Date();let target=new Date(now.getFullYear()+1,0,1);if(now.getMonth()===0&&now.getDate()===1)target=new Date(now.getFullYear(),0,1);
+const diff=target-now;const el=document.getElementById('count');
+if(diff<=0){el.textContent='Happy New Year 2027 🎉';return}
+const d=Math.floor(diff/864e5),h=Math.floor(diff/36e5)%24,m=Math.floor(diff/6e4)%60,s=Math.floor(diff/1e3)%60;
+el.textContent='New Year aste baki '+(d?d+' din ':'')+h+' ghonta '+m+' min '+s+' sec'}
+setInterval(countdown,1000);countdown();
+setInterval(()=>{if(!document.hidden&&Math.random()<0.65)launch(TYPES[Math.floor(Math.random()*7)].id,W*(0.15+Math.random()*0.7),H*(0.2+Math.random()*0.3))},2600);
+launch('rong',W*0.3,H*0.3);setTimeout(()=>launch('fanush',W*0.7,H*0.3),600);setTimeout(()=>launch('tarabati',W*0.5,H*0.45),1200);
+function frame(t){ctx.clearRect(0,0,W,H);
+if(!camOn){const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#050816');g.addColorStop(0.7,'#141038');g.addColorStop(1,'#241040');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ctx.fillStyle='#f5f3ce';ctx.beginPath();ctx.arc(W*0.85,H*0.14,26,0,6.29);ctx.fill();ctx.fillStyle='#0a0d2a';ctx.beginPath();ctx.arc(W*0.85+11,H*0.14-6,22,0,6.29);ctx.fill();
+stars.forEach(s=>{ctx.globalAlpha=0.4+0.6*Math.abs(Math.sin(t/900+s.p));ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(s.x*W,s.y*H,s.r,0,6.29);ctx.fill()});ctx.globalAlpha=1;
+ctx.fillStyle='rgba(5,6,24,.92)';ctx.beginPath();ctx.moveTo(0,H);for(let x=0;x<=W;x+=40)ctx.lineTo(x,H-46-Math.abs(Math.sin(x*0.013))*66);ctx.lineTo(W,H);ctx.fill();
+ctx.fillStyle='#ffd54d';for(let i=0;i<70;i++){const x=(i*97)%W,y=H-18-((i*53)%70);ctx.globalAlpha=0.35+0.65*Math.abs(Math.sin(t/700+i));ctx.fillRect(x,y,3,4)}ctx.globalAlpha=1}
+ctx.globalCompositeOperation='lighter';
+rockets=rockets.filter(r=>{r.y+=r.vy;burst(r.x,r.y+8,2,0.7,26,0,1.6,['#ffd54d','#ffffff']);
+ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(r.x,r.y,3,0,6.29);ctx.fill();
+if(r.y<=r.targetY){explode(r);return false}return true});
+parts=parts.filter(p=>{p.age++;p.x+=p.vx;p.y+=p.vy;p.vy+=p.grav;p.vx*=0.985;
+const a=Math.max(0,1-p.age/p.life);ctx.globalAlpha=a;ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.size,0,6.29);ctx.fill();return p.age<p.life});
+ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
+lanterns=lanterns.filter(l=>{l.y+=l.vy;l.x+=l.vx+Math.sin(t/800+l.p)*0.35;
+const g=ctx.createRadialGradient(l.x,l.y,2,l.x,l.y,l.s*1.7);g.addColorStop(0,'rgba(255,190,80,.95)');g.addColorStop(0.45,'rgba(255,140,50,.55)');g.addColorStop(1,'rgba(255,120,40,0)');
+ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(l.x,l.y,l.s*0.72,l.s,0,0,6.29);ctx.fill();
+ctx.fillStyle='rgba(255,220,150,.9)';ctx.beginPath();ctx.ellipse(l.x,l.y+l.s*0.55,l.s*0.3,l.s*0.16,0,0,6.29);ctx.fill();return l.y>-90});
+texts=texts.filter(tx=>{tx.age++;if(tx.age<0)return true;const rise=Math.min(1,tx.age/70);const y=tx.y-rise*H*0.34;
+ctx.globalAlpha=Math.min(1,tx.age/25)*(tx.age>260?Math.max(0,1-(tx.age-260)/60):1);
+ctx.font='800 '+Math.min(54,W*0.085)+'px system-ui';ctx.textAlign='center';ctx.fillStyle='#ffd54d';ctx.shadowColor='#ff4d7e';ctx.shadowBlur=26;
+ctx.fillText(tx.txt,W/2,y);ctx.shadowBlur=0;ctx.globalAlpha=1;return tx.age<330});
+requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
