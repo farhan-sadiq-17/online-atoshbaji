@@ -66,6 +66,7 @@ let W,H,DPR=Math.min(devicePixelRatio||1,2);
 function resize(){W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0)}
 addEventListener('resize',resize);resize();
 const COLORS=['#ffd54d','#ff4d7e','#4dd0ff','#8aff6a','#c77dff','#ff8a3d','#ffffff'];
+ const CELEB_YEAR=(()=>{const n=new Date();return (n.getMonth()===0&&n.getDate()===1)?n.getFullYear():n.getFullYear()+1})();
 const TYPES=[
 {id:'fanush',icon:'🏮',name:'Fanush',sub:'akash e urbe'},
 {id:'tarabati',icon:'✨',name:'Tarabati',sub:'haate jolbe'},
@@ -160,7 +161,7 @@ let dragging=false;
 document.getElementById('stage').addEventListener('pointerdown',e=>{if(e.target.closest('#bar'))return;dragging=true;launch(current,e.clientX,e.clientY)});
 addEventListener('pointermove',e=>{if(dragging&&current==='tarabati')burst(e.clientX,e.clientY,8,1.8,40,0.02,2,['#ffd54d','#ffffff','#ffb74d'])});
 addEventListener('pointerup',()=>dragging=false);
-function happyText(){const nm=(document.getElementById('nameIn').value||'').trim();texts.push({txt:'🎆 Happy New Year 2027 🎆',y:H*0.62,age:0});if(nm)texts.push({txt:nm+', notun bochorta tomar hok',y:H*0.78,age:-40});texts.push({txt:'Anondota screen e, akash shanto',y:H*0.72,age:-25})}
+function happyText(){const nm=(document.getElementById('nameIn').value||'').trim();texts.push({txt:'🎆 Happy New Year '+CELEB_YEAR+' 🎆',y:H*0.62,age:0});if(nm)texts.push({txt:nm+', notun bochorta tomar hok',y:H*0.78,age:-40});texts.push({txt:'Anondota screen e, akash shanto',y:H*0.72,age:-25})}
 let recording=false;
 async function show(){if(recording)return;recording=true;const btn=document.getElementById('showBtn');btn.disabled=true;btn.textContent='🎬 Video hocche...';
 document.getElementById('recDot').style.display='inline';
@@ -179,22 +180,22 @@ ids.forEach((id,i)=>setTimeout(()=>launch(id,W*(0.2+Math.random()*0.6),H*(0.22+M
 setTimeout(()=>{happyText();launch('rong',W/2,H*0.3);launch('rong',W*0.25,H*0.4);launch('rong',W*0.75,H*0.4)},ids.length*750);
 setTimeout(()=>{recording=false;document.getElementById('recDot').style.display='none';btn.disabled=false;btn.textContent='🎬 Happy New Year video';
 rec.onstop=()=>{const blob=new Blob(chunks,{type:rec.mimeType});const ext=rec.mimeType.includes('mp4')?'mp4':'webm';
-const file=new File([blob],'happy-new-year-2027.'+ext,{type:rec.mimeType});
-if(navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:'Happy New Year 2027',text:'Offline na, online atoshbaji 🎆'}).catch(()=>download(blob,ext))}
+const file=new File([blob],'happy-new-year-'+CELEB_YEAR+'.'+ext,{type:rec.mimeType});
+if(navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:'Happy New Year '+CELEB_YEAR,text:'Offline na, online atoshbaji 🎆'}).catch(()=>download(blob,ext))}
 else download(blob,ext);toast('Video ready, share kore dao 🎉')};rec.stop()},ids.length*750+2200)}
-function download(blob,ext){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='happy-new-year-2027.'+ext;document.body.appendChild(a);a.click();a.remove()}
+function download(blob,ext){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='happy-new-year-'+CELEB_YEAR+'.'+ext;document.body.appendChild(a);a.click();a.remove()}
 document.getElementById('showBtn').onclick=e=>{e.stopPropagation();show()};
 document.getElementById('shotBtn').onclick=e=>{e.stopPropagation();launch(current,W/2,H*0.32);setTimeout(()=>{
 const out=document.createElement('canvas');out.width=1080;out.height=1350;const o=out.getContext('2d');
 if(camOn&&video.readyState>1){const vw=video.videoWidth,vh=video.videoHeight,sc=Math.max(1080/vw,1350/vh);o.save();o.translate(1080,0);o.scale(-1,1);o.drawImage(video,(1080-vw*sc)/2,(1350-vh*sc)/2,vw*sc,vh*sc);o.restore()}
 else{const g=o.createLinearGradient(0,0,0,1350);g.addColorStop(0,'#050816');g.addColorStop(1,'#1b1040');o.fillStyle=g;o.fillRect(0,0,1080,1350)}
 o.drawImage(cv,0,0,cv.width,cv.height,0,0,1080,1350);
-o.font='bold 64px system-ui';o.textAlign='center';o.fillStyle='#ffd54d';o.shadowColor='#000';o.shadowBlur=18;o.fillText('Happy New Year 2027',540,120);
-out.toBlob(b=>{const f=new File([b],'happy-new-year-2027.png',{type:'image/png'});
-if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f],title:'Happy New Year 2027'}).catch(()=>download(b,'png'));else download(b,'png')})},650)};
+o.font='bold 64px system-ui';o.textAlign='center';o.fillStyle='#ffd54d';o.shadowColor='#000';o.shadowBlur=18;o.fillText('Happy New Year '+CELEB_YEAR,540,120);
+out.toBlob(b=>{const f=new File([b],'happy-new-year-'+CELEB_YEAR+'.png',{type:'image/png'});
+if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f],title:'Happy New Year '+CELEB_YEAR}).catch(()=>download(b,'png'));else download(b,'png')})},650)};
 function countdown(){const now=new Date();let target=new Date(now.getFullYear()+1,0,1);if(now.getMonth()===0&&now.getDate()===1)target=new Date(now.getFullYear(),0,1);
 const diff=target-now;const el=document.getElementById('count');
-if(diff<=0){el.textContent='Happy New Year 2027 🎉';return}
+if(diff<=0){el.textContent='Happy New Year '+CELEB_YEAR+' 🎉';return}
 const d=Math.floor(diff/864e5),h=Math.floor(diff/36e5)%24,m=Math.floor(diff/6e4)%60,s=Math.floor(diff/1e3)%60;
 el.textContent='New Year aste baki '+(d?d+' din ':'')+h+' ghonta '+m+' min '+s+' sec'}
 setInterval(countdown,1000);countdown();
